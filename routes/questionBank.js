@@ -7,6 +7,7 @@ const Topic = require('../models/Topic');
 const Unit = require('../models/Unit');
 const { verifyToken } = require('./auth');
 const { attachUsage } = require('../utils/questionUsage');
+const { moveQuestions, MoveError } = require('../utils/moveQuestions');
 
 router.use(verifyToken);
 
@@ -240,6 +241,44 @@ router.post('/', isAdmin, async (req, res) => {
     invalidateCounts();
     audit(req, 'create', { questionId: question._id, topicId: topic._id, summary: 'Added a question' });
     res.status(201).json(question);
+  } catch (error) {
+    respondError(res, error);
+  }
+});
+
+// Bulk move between units and topics: body { from: {unitId}|{topicId}, to: {unitId}|{topicId} }. See utils/moveQuestions.js.
+router.put('/move-bulk', isAdmin, async (req, res) => {
+  try {
+    const { movedCount, createdTopics } = await moveQuestions(QuestionBankQuestion, { from: req.body.from, to: req.body.to, user: currentUser(req) });
+    invalidateCounts();
+    audit(req, 'move-bulk', { count: movedCount, summary: `Moved ${movedCount} question(s) between units/topics` });
+    res.json({ message: `Moved ${movedCount} question(s)`, movedCount, createdTopics });
+  } catch (error) {
+    if (error instanceof MoveError) return res.status(400).json({ message: error.message });
+    respondError(res, error);
+  }
+});
+
+// Moves a question to another topic (and so possibly another unit).
+router.put('/:id/move', isAdmin, async (req, res) => {
+  try {
+    const { topicId } = req.body;
+    if (!isValidId(req.params.id)) return res.status(400).json({ message: 'Invalid id' });
+    if (!topicId || !isValidId(topicId)) return res.status(400).json({ message: 'A valid topicId is required' });
+
+    const topic = await Topic.findById(topicId);
+    if (!topic) return res.status(400).json({ message: 'Invalid topicId' });
+    const unit = await Unit.findById(topic.unitId);
+
+    const question = await QuestionBankQuestion.findByIdAndUpdate(
+      req.params.id,
+      { topicId: topic._id, unitId: topic.unitId, examId: unit ? unit.examId : null, updatedBy: currentUser(req) },
+      { new: true, projection: { questionImage: 0, explanationImage: 0, optionImages: 0 } }
+    );
+    if (!question) return res.status(404).json({ message: 'Question not found' });
+    invalidateCounts();
+    audit(req, 'move', { questionId: question._id, topicId: topic._id, summary: 'Moved to another topic' });
+    res.json(question);
   } catch (error) {
     respondError(res, error);
   }

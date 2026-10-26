@@ -24,4 +24,4 @@ function startDailyChallengeScheduler() {
   console.log('Daily Challenge scheduler started (60s sweep)');
 }
 
-module.exports = { startDailyChallengeScheduler, sweepOnce };
+module.exports = { startDailyChallengeScheduler };
