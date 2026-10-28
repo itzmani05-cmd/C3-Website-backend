@@ -21,7 +21,6 @@ const computeDateKey = (date) => new Date(date).toISOString().slice(0, 10);
 
 const isQuestionPublishReady = (q) => {
   if (!q || !q.question || !q.question.trim()) return false;
-  if (!q.explanation || !q.explanation.trim()) return false;
 
   const answerType = q.answerType || 'single';
   if (answerType === 'numerical') {
@@ -387,7 +386,7 @@ router.post('/:id/publish', verifyToken, isAdmin, async (req, res) => {
     const invalid = challenge.questionIds.find((q) => !isSingleChoiceReady(q));
     if (invalid) {
       return res.status(400).json({
-        message: `Question "${(invalid.question || '').slice(0, 60)}" is missing required fields (options, correct answer, or explanation)`
+        message: `Question "${(invalid.question || '').slice(0, 60)}" is missing required fields (question text, options, or correct answer)`
       });
     }
 
