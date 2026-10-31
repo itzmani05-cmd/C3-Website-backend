@@ -39,6 +39,15 @@ const dailyChallengeAttemptSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // The student app saves attempts with these names instead of `submitted`; both write to the same collection.
+  isSubmitted: {
+    type: Boolean,
+    default: false
+  },
+  isVoid: {
+    type: Boolean,
+    default: false
+  },
   startedAt: {
     type: Date,
     default: Date.now

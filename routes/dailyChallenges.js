@@ -46,7 +46,10 @@ const getCorrectOptionIndexes = (q) => {
     .filter((idx) => idx >= 0);
 };
 
-const buildQuestionSnapshot = (questions) =>
+// Website attempts set `submitted`, app attempts set `isSubmitted`; voided attempts never count.
+const isCompletedAttempt = (a) => Boolean(a.submitted || a.isSubmitted) && !a.isVoid;
+
+const buildQuestionSnapshot =(questions) =>
   questions.map((q, index) => {
     const answerType = q.answerType || 'single';
     return {
@@ -156,7 +159,7 @@ router.get('/dashboard', verifyToken, isAdmin, async (req, res) => {
     if (today) {
       const attempts = await DailyChallengeAttempt.find({ challengeId: today._id });
       const startedStudents = new Set(attempts.map((a) => a.studentEmail)).size;
-      const completedAttempts = attempts.filter((a) => a.submitted);
+      const completedAttempts = attempts.filter(isCompletedAttempt);
       const completedStudents = new Set(completedAttempts.map((a) => a.studentEmail)).size;
       const avgScore = completedAttempts.length
         ? completedAttempts.reduce((sum, a) => sum + (a.score || 0), 0) / completedAttempts.length
@@ -259,7 +262,7 @@ router.get('/:id/analytics', verifyToken, isAdmin, async (req, res) => {
     const notAttemptedList = eligibleUsers
       .filter((u) => !attemptedLower.has((u.email || '').toLowerCase()))
       .map((u) => ({ studentEmail: u.email, studentName: u.name || '' }));
-    const submittedAttempts = attempts.filter((a) => a.submitted);
+    const submittedAttempts = attempts.filter(isCompletedAttempt);
     const submittedEmails = new Set(submittedAttempts.map((a) => a.studentEmail));
     const averagePercentage = submittedAttempts.length
       ? submittedAttempts.reduce((sum, a) => sum + (a.percentage || 0), 0) / submittedAttempts.length
@@ -283,7 +286,7 @@ router.get('/:id/analytics', verifyToken, isAdmin, async (req, res) => {
       const key = a.studentEmail;
       const entry = byStudent.get(key) || { studentEmail: key, attemptsUsed: 0, bestScore: 0, bestPercentage: 0, submitted: false, lastAttemptAt: null };
       entry.attemptsUsed += 1;
-      if (a.submitted) {
+      if (isCompletedAttempt(a)) {
         entry.submitted = true;
         if ((a.score || 0) > entry.bestScore) entry.bestScore = a.score || 0;
         if ((a.percentage || 0) > entry.bestPercentage) entry.bestPercentage = a.percentage || 0;
