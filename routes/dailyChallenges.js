@@ -60,6 +60,8 @@ const buildQuestionSnapshot = (questions) =>
       correctOptionIndex: OPTION_KEYS.indexOf(q.correct_answer),
       correctOptionIndexes: answerType === 'multiple' ? getCorrectOptionIndexes(q) : [],
       numericalAnswer: answerType === 'numerical' ? String(q.correct_answer ?? '').trim() : '',
+      answerMin: answerType === 'numerical' ? q.answerMin ?? null : null,
+      answerMax: answerType === 'numerical' ? q.answerMax ?? null : null,
       explanation: q.explanation || '',
       explanationImage: q.explanationImage || '',
       topicId: q.topicId || null,
@@ -94,6 +96,9 @@ const isAnswerCorrect = (question, submitted) => {
     if (!correct || !sub) return false;
     const correctNum = Number(correct);
     const subNum = Number(sub);
+    if (!Number.isNaN(subNum) && typeof question.answerMin === 'number' && typeof question.answerMax === 'number' && question.answerMin <= question.answerMax) {
+      return subNum >= question.answerMin && subNum <= question.answerMax;
+    }
     if (!Number.isNaN(correctNum) && !Number.isNaN(subNum)) return correctNum === subNum;
     return correct.toLowerCase() === sub.toLowerCase();
   }

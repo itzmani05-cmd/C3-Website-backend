@@ -46,6 +46,8 @@ const dailyChallengeSchema = new mongoose.Schema({
         correctOptionIndex: Number,
         correctOptionIndexes: [Number],
         numericalAnswer: String,
+        answerMin: { type: Number, default: null },
+        answerMax: { type: Number, default: null },
         explanation: String,
         explanationImage: String,
         topicId: { type: mongoose.Schema.Types.ObjectId, ref: 'Topic', default: null },

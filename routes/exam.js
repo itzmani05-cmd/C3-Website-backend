@@ -40,14 +40,17 @@ const isMultipleAnswerCorrect = (studentAns, correctAnswer) => {
 };
 
 const isAnswerCorrect = (q, studentAns) => {
-  if (q.answerType === 'numerical') return isNumericalAnswerCorrect(studentAns, q.correct_answer);
+  if (q.answerType === 'numerical') return isNumericalAnswerCorrect(studentAns, q.correct_answer, q.answerMin, q.answerMax);
   if (q.answerType === 'multiple') return isMultipleAnswerCorrect(studentAns, q.correct_answer);
   return studentAns.trim().toLowerCase() === correctAnswerAsString(q.correct_answer).trim().toLowerCase();
 };
 
-const isNumericalAnswerCorrect = (studentAns, correctAnswer) => {
+const isNumericalAnswerCorrect = (studentAns, correctAnswer, answerMin, answerMax) => {
   const studentNum = parseFloat(studentAns);
   const correctNum = parseFloat(correctAnswer);
+  if (!Number.isNaN(studentNum) && typeof answerMin === 'number' && typeof answerMax === 'number' && answerMin <= answerMax) {
+    return studentNum >= answerMin && studentNum <= answerMax;
+  }
   if (!Number.isNaN(studentNum) && !Number.isNaN(correctNum)) {
     return Math.abs(studentNum - correctNum) < 0.01;
   }
@@ -243,7 +246,7 @@ router.post('/start', verifyToken, async (req, res) => {
     } else {
       questions = await ExamQuestion.find({
         $or: [{ testId: testDoc._id }, { testName: studentExam.testName }]
-      }).select('-correct_answer -explanation -explanationImage');
+      }).select('-correct_answer -answerMin -answerMax -explanation -explanationImage');
     }
     questions = annotateNegativeMarks(sortQuestionsByPattern(questions, testDoc.pattern), testDoc.pattern);
 

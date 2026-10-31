@@ -63,6 +63,15 @@ const questionSchema = new mongoose.Schema({
       message: 'correct_answer does not match the question\'s answerType'
     }
   },
+  // Numerical answers are accepted anywhere between these (inclusive); correct_answer holds the midpoint.
+  answerMin: {
+    type: Number,
+    default: null
+  },
+  answerMax: {
+    type: Number,
+    default: null
+  },
   explanation: {
     type: String,
     default: ''
