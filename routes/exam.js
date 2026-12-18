@@ -181,7 +181,8 @@ router.get('/list', verifyToken, async (req, res) => {
 
     res.json(testsWithStatus);
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving tests', error: error.message });
+    console.error('Server error retrieving tests', error);
+    res.status(500).json({ message: 'Server error retrieving tests' });
   }
 });
 
@@ -270,7 +271,7 @@ router.post('/start', verifyToken, async (req, res) => {
 
   } catch (error) {
     console.error('Error starting student exam:', error);
-    res.status(500).json({ message: 'Server error starting exam', error: error.message });
+    res.status(500).json({ message: 'Server error starting exam' });
   }
 });
 
@@ -303,7 +304,7 @@ router.get('/status', verifyToken, async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching exam status:', error);
-    res.status(500).json({ message: 'Server error fetching exam status', error: error.message });
+    res.status(500).json({ message: 'Server error fetching exam status' });
   }
 });
 
@@ -361,7 +362,7 @@ router.post('/sync', verifyToken, async (req, res) => {
 
   } catch (error) {
     console.error('Error syncing exam:', error);
-    res.status(500).json({ message: 'Server error syncing progress', error: error.message });
+    res.status(500).json({ message: 'Server error syncing progress' });
   }
 });
 
@@ -408,7 +409,7 @@ router.post('/submit', verifyToken, async (req, res) => {
 
   } catch (error) {
     console.error('Error submitting exam:', error);
-    res.status(500).json({ message: 'Server error submitting exam', error: error.message });
+    res.status(500).json({ message: 'Server error submitting exam' });
   }
 });
 
@@ -435,7 +436,8 @@ router.get('/admin/tests-summary', verifyToken, isAdmin, async (req, res) => {
       averagePercentage: typeof row.averagePercentage === 'number' ? parseFloat(row.averagePercentage.toFixed(2)) : 0
     })));
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving test summary', error: error.message });
+    console.error('Server error retrieving test summary', error);
+    res.status(500).json({ message: 'Server error retrieving test summary' });
   }
 });
 
@@ -452,7 +454,8 @@ router.get('/admin/results', verifyToken, isAdmin, async (req, res) => {
     const results = await StudentExam.find(query).sort({ submittedAt: -1 });
     res.json(await attachStudentNames(results));
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving results', error: error.message });
+    console.error('Server error retrieving results', error);
+    res.status(500).json({ message: 'Server error retrieving results' });
   }
 });
 
@@ -473,7 +476,8 @@ router.get('/admin/results/:id', verifyToken, isAdmin, async (req, res) => {
       questions
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving result detail', error: error.message });
+    console.error('Server error retrieving result detail', error);
+    res.status(500).json({ message: 'Server error retrieving result detail' });
   }
 });
 
@@ -485,7 +489,8 @@ router.delete('/admin/results/:id', verifyToken, isAdmin, async (req, res) => {
     }
     res.json({ message: 'Exam result/attempt deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error deleting result', error: error.message });
+    console.error('Server error deleting result', error);
+    res.status(500).json({ message: 'Server error deleting result' });
   }
 });
 

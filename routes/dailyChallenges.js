@@ -6,6 +6,7 @@ const DailyChallengeAttempt = require('../models/DailyChallengeAttempt');
 const Exam = require('../models/Exam');
 const User = require('../models/User');
 const { verifyToken } = require('./auth');
+const { notifyStudentsOfChallenge } = require('../utils/notifyStudents');
 
 const isAdmin = (req, res, next) => {
   if (req.user && req.user.role && req.user.role.toLowerCase() === 'admin') {
@@ -180,7 +181,8 @@ router.get('/dashboard', verifyToken, isAdmin, async (req, res) => {
       stats: { totalPublished, totalParticipantsAllTime }
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error loading dashboard', error: error.message });
+    console.error('Server error loading dashboard', error);
+    res.status(500).json({ message: 'Server error loading dashboard' });
   }
 });
 
@@ -193,7 +195,8 @@ router.get('/', verifyToken, isAdmin, async (req, res) => {
     const challenges = await DailyChallenge.find(query).sort({ startAt: -1 });
     res.json(challenges);
   } catch (error) {
-    res.status(500).json({ message: 'Server error listing challenges', error: error.message });
+    console.error('Server error listing challenges', error);
+    res.status(500).json({ message: 'Server error listing challenges' });
   }
 });
 
@@ -233,7 +236,8 @@ router.get('/active', verifyToken, async (req, res) => {
       canAttempt: attemptsUsed < challenge.maxAttempts
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving active challenge', error: error.message });
+    console.error('Server error retrieving active challenge', error);
+    res.status(500).json({ message: 'Server error retrieving active challenge' });
   }
 });
 
@@ -313,7 +317,8 @@ router.get('/:id/analytics', verifyToken, isAdmin, async (req, res) => {
       notAttemptedStudents: notAttemptedList
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error loading analytics', error: error.message });
+    console.error('Server error loading analytics', error);
+    res.status(500).json({ message: 'Server error loading analytics' });
   }
 });
 
@@ -331,7 +336,8 @@ router.get('/:id', verifyToken, isAdmin, async (req, res) => {
     obj.questionIds = obj.questionIds.map((q) => q._id);
     res.json(obj);
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving challenge', error: error.message });
+    console.error('Server error retrieving challenge', error);
+    res.status(500).json({ message: 'Server error retrieving challenge' });
   }
 });
 
@@ -371,7 +377,8 @@ router.post('/', verifyToken, isAdmin, async (req, res) => {
     await challenge.save();
     res.status(201).json(challenge);
   } catch (error) {
-    res.status(500).json({ message: 'Server error creating challenge', error: error.message });
+    console.error('Server error creating challenge', error);
+    res.status(500).json({ message: 'Server error creating challenge' });
   }
 });
 
@@ -422,11 +429,14 @@ router.post('/:id/publish', verifyToken, isAdmin, async (req, res) => {
     await challenge.save();
 
     res.json(challenge);
+
+    if (willPublishNow) notifyStudentsOfChallenge(challenge._id);
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({ message: 'A challenge is already scheduled/published for this date' });
     }
-    res.status(500).json({ message: 'Server error publishing challenge', error: error.message });
+    console.error('Server error publishing challenge', error);
+    res.status(500).json({ message: 'Server error publishing challenge' });
   }
 });
 
@@ -459,7 +469,8 @@ router.post('/:id/duplicate', verifyToken, isAdmin, async (req, res) => {
     await duplicate.save();
     res.status(201).json(duplicate);
   } catch (error) {
-    res.status(500).json({ message: 'Server error duplicating challenge', error: error.message });
+    console.error('Server error duplicating challenge', error);
+    res.status(500).json({ message: 'Server error duplicating challenge' });
   }
 });
 
@@ -510,7 +521,8 @@ router.put('/:id', verifyToken, isAdmin, async (req, res) => {
     if (error.code === 11000) {
       return res.status(409).json({ message: 'A challenge is already scheduled/published for this date' });
     }
-    res.status(500).json({ message: 'Server error updating challenge', error: error.message });
+    console.error('Server error updating challenge', error);
+    res.status(500).json({ message: 'Server error updating challenge' });
   }
 });
 
@@ -529,7 +541,8 @@ router.delete('/:id', verifyToken, isAdmin, async (req, res) => {
     await DailyChallenge.findByIdAndDelete(req.params.id);
     res.json({ message: 'Daily Challenge deleted' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error deleting challenge', error: error.message });
+    console.error('Server error deleting challenge', error);
+    res.status(500).json({ message: 'Server error deleting challenge' });
   }
 });
 
@@ -544,7 +557,8 @@ router.get('/:id/attempts/mine', verifyToken, async (req, res) => {
     }).sort({ attemptNumber: 1 });
     res.json(attempts);
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving attempts', error: error.message });
+    console.error('Server error retrieving attempts', error);
+    res.status(500).json({ message: 'Server error retrieving attempts' });
   }
 });
 
@@ -603,7 +617,8 @@ router.post('/:id/attempts/start', verifyToken, async (req, res) => {
     if (error.code === 11000) {
       return res.status(409).json({ message: 'An attempt is already in progress' });
     }
-    res.status(500).json({ message: 'Server error starting attempt', error: error.message });
+    console.error('Server error starting attempt', error);
+    res.status(500).json({ message: 'Server error starting attempt' });
   }
 });
 
@@ -660,7 +675,8 @@ router.post('/:id/attempts/:attemptId/submit', verifyToken, async (req, res) => 
       questions: challenge.questionIds
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error submitting attempt', error: error.message });
+    console.error('Server error submitting attempt', error);
+    res.status(500).json({ message: 'Server error submitting attempt' });
   }
 });
 

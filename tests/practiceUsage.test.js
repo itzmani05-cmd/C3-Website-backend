@@ -6,6 +6,7 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
+const User = require('../models/User');
 const PracticeQuestion = require('../models/PracticeQuestion');
 const ExamQuestion = require('../models/ExamQuestion');
 const Question = require('../models/Question');
@@ -50,6 +51,13 @@ app.use('/api/practice-questions', practiceRouter);
 
 let server;
 let base;
+// The token check re-reads the account, so stand in for the Users collection.
+const accounts = {
+  'admin@example.com': { email: 'admin@example.com', role: 'Admin', status: 'active' },
+  'student@example.com': { email: 'student@example.com', role: 'student', status: 'active' },
+};
+User.findOne = (filter) => ({ select: () => ({ lean: async () => accounts[filter.email] || null }) });
+
 const adminToken = jwt.sign({ email: 'admin@example.com', role: 'Admin' }, process.env.JWT_SECRET);
 const studentToken = jwt.sign({ email: 'student@example.com', role: 'student' }, process.env.JWT_SECRET);
 // The route needs a scope (topic, unit or exam), as the picker always sends.

@@ -13,6 +13,9 @@ const getJwtSecret = () => {
   return secret;
 };
 
+// Off by default. Set ALLOW_PLAINTEXT_PASSWORDS=true only while migrating old accounts, then remove it.
+const ALLOW_PLAINTEXT_PASSWORDS = process.env.ALLOW_PLAINTEXT_PASSWORDS === 'true';
+
 const isBcryptHash = (value) => typeof value === 'string' && /^\$2[aby]\$/.test(value);
 
 // Only failed logins count, so many students signing in from one shared IP (a classroom) are not locked out.
@@ -36,11 +39,12 @@ router.post('/login', loginRateLimiter, async (req, res) => {
   try {
     const { email, password, role } = req.body;
 
-    if (typeof email !== 'string' || typeof password !== 'string' || typeof role !== 'string') {
+    if (typeof email !== 'string' || typeof password !== 'string' || (role != null && typeof role !== 'string')) {
       return res.status(400).json({ message: 'Invalid payload structure' });
     }
     const normalizedEmail = email.trim().toLowerCase();
-    const normalizedRole = role.trim().toLowerCase();
+    // Role is optional: when omitted, the account's own role is used.
+    const normalizedRole = typeof role === 'string' && role.trim() ? role.trim().toLowerCase() : null;
 
     const user = await User.findOne({ email: normalizedEmail });
     if (!user) {
@@ -53,7 +57,7 @@ router.post('/login', loginRateLimiter, async (req, res) => {
       });
     }
 
-    if (user.role.toLowerCase() !== normalizedRole) {
+    if (normalizedRole && user.role.toLowerCase() !== normalizedRole) {
       return res.status(401).json({ 
         message: `Access denied: Account is not registered as a ${role}` 
       });
@@ -62,7 +66,8 @@ router.post('/login', loginRateLimiter, async (req, res) => {
     let isPasswordValid = false;
     if (isBcryptHash(user.password)) {
       isPasswordValid = await bcrypt.compare(password, user.password);
-    } else {
+    } else if (ALLOW_PLAINTEXT_PASSWORDS) {
+      // Temporary migration path for accounts that still hold a plaintext password: accept it once, then store a hash.
       isPasswordValid = typeof user.password === 'string' && user.password.length > 0 && password === user.password;
       if (isPasswordValid) {
         await User.updateOne({ _id: user._id }, { $set: { password: await bcrypt.hash(password, 10) } });
@@ -88,27 +93,40 @@ router.post('/login', loginRateLimiter, async (req, res) => {
 
   } catch (error) {
     console.error('Login router error:', error);
-    res.status(500).json({
-      message: 'Server error',
-      error: error.message
-    });
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
-const verifyToken = (req, res, next) => {
+// Verifies the token, then re-reads the account so a blocked, inactive or deleted user loses access immediately
+// instead of keeping a valid token for the rest of its 24 hours. The role comes from the database, not the token.
+const verifyToken = async (req, res, next) => {
   const token = req.headers.authorization?.split(' ')[1];
 
   if (!token) {
     return res.status(401).json({ message: 'No token provided' });
   }
 
+  let decoded;
   try {
-    const decoded = jwt.verify(token, getJwtSecret());
-    req.user = decoded;
-    next();
+    decoded = jwt.verify(token, getJwtSecret());
+  } catch (error) {
+    return res.status(401).json({ message: 'Invalid token' });
   }
-  catch (error) {
-    res.status(401).json({ message: 'Invalid token' });
+
+  try {
+    const user = await User.findOne({ email: decoded.email }).select('email role status').lean();
+    if (!user) {
+      return res.status(401).json({ message: 'Invalid token' });
+    }
+    if (user.status !== 'active') {
+      // 401 (not 403) so the website signs the user out straight away.
+      return res.status(401).json({ message: `Your account is currently ${user.status}. Please contact the administrator.` });
+    }
+    req.user = { ...decoded, email: user.email, role: String(user.role).toLowerCase() };
+    next();
+  } catch (error) {
+    console.error('Token verification error:', error);
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -128,7 +146,8 @@ router.get('/me', verifyToken, async (req, res) => {
     }
     res.json(user);
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving profile', error: error.message });
+    console.error('Server error retrieving profile', error);
+    res.status(500).json({ message: 'Server error retrieving profile' });
   }
 });
 
@@ -157,7 +176,8 @@ router.get('/admin/students', verifyToken, isAdmin, async (req, res) => {
       .sort({ name: 1, email: 1 });
     res.json(students);
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving students', error: error.message });
+    console.error('Server error retrieving students', error);
+    res.status(500).json({ message: 'Server error retrieving students' });
   }
 });
 
@@ -200,7 +220,8 @@ router.post('/admin/students', verifyToken, isAdmin, async (req, res) => {
     const { password: _pw, ...studentData } = student.toObject();
     res.status(201).json(studentData);
   } catch (error) {
-    res.status(500).json({ message: 'Server error creating student', error: error.message });
+    console.error('Server error creating student', error);
+    res.status(500).json({ message: 'Server error creating student' });
   }
 });
 
@@ -253,7 +274,8 @@ router.put('/admin/students/:id', verifyToken, isAdmin, async (req, res) => {
     if (error.code === 11000) {
       return res.status(400).json({ message: 'A user with this email already exists' });
     }
-    res.status(500).json({ message: 'Server error updating student', error: error.message });
+    console.error('Server error updating student', error);
+    res.status(500).json({ message: 'Server error updating student' });
   }
 });
 
@@ -265,7 +287,8 @@ router.delete('/admin/students/:id', verifyToken, isAdmin, async (req, res) => {
     }
     res.json({ message: 'Student deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error deleting student', error: error.message });
+    console.error('Server error deleting student', error);
+    res.status(500).json({ message: 'Server error deleting student' });
   }
 });
 

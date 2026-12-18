@@ -13,6 +13,9 @@ const isAdmin = (req, res, next) => {
 
 router.use(verifyToken, isAdmin);
 
+// Override with GEMINI_MODEL when Google retires or renames a model, without a code change.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
 function localSmartExtract(textContent, unitId, topicId, subtopicId, maxQuestions = 25) {
   const questions = [];
   textContent = textContent.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -133,7 +136,8 @@ router.post('/extract', (req, res) => {
     const result = localSmartExtract(textContent, unitId, topicId, subtopicId, maxQuestions);
     res.json(result);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('AI extract error:', error);
+    res.status(500).json({ error: 'Could not extract questions from the text' });
   }
 });
 
@@ -161,7 +165,7 @@ TEXT SOURCE: ${textContent}`;
 Return RAW JSON only.`;
 
     const response = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
       {
         contents: [{
           parts: [
@@ -171,7 +175,8 @@ Return RAW JSON only.`;
         }]
       },
       {
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        timeout: 60000
       }
     );
 
@@ -187,8 +192,9 @@ Return RAW JSON only.`;
     res.json({ success: true, questions: jsonData });
   } catch (error) {
     console.error('AI Generation Error:', error);
-    res.status(500).json({ 
-      error: error.response?.data?.error?.message || error.message 
+    const upstream = error.response?.status;
+    res.status(upstream === 429 ? 429 : 502).json({
+      error: upstream === 429 ? 'The AI service is busy. Please try again shortly.' : 'The AI service could not process this request.'
     });
   }
 });

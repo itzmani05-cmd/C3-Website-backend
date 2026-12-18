@@ -76,7 +76,8 @@ router.get('/', isAdmin, async (req, res) => {
     const questions = await Question.find(query).sort({ timestamp: -1 });
     res.json(questions);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -123,8 +124,7 @@ router.post('/', isAdmin, async (req, res) => {
     console.error("🔥 BODY:", req.body);
 
     res.status(500).json({
-      message: 'Server error',
-      error: error.message
+      message: 'Server error'
     });
   }
 });
@@ -134,7 +134,8 @@ router.get('/exams', isAdmin, async (req, res) => {
     const exams = await Exam.find().sort({ name: 1 });
     res.json(exams);
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving exams', error: error.message });
+    console.error('Server error retrieving exams', error);
+    res.status(500).json({ message: 'Server error retrieving exams' });
   }
 });
 
@@ -154,7 +155,8 @@ router.post('/exams', isAdmin, async (req, res) => {
     await exam.save();
     res.status(201).json(exam);
   } catch (error) {
-    res.status(500).json({ message: 'Server error creating exam', error: error.message });
+    console.error('Server error creating exam', error);
+    res.status(500).json({ message: 'Server error creating exam' });
   }
 });
 
@@ -175,7 +177,8 @@ router.put('/exams/:id', isAdmin, async (req, res) => {
     }
     res.json(exam);
   } catch (error) {
-    res.status(500).json({ message: 'Server error updating exam', error: error.message });
+    console.error('Server error updating exam', error);
+    res.status(500).json({ message: 'Server error updating exam' });
   }
 });
 
@@ -223,7 +226,8 @@ router.delete('/exams/:id', isAdmin, async (req, res) => {
 
     res.json({ message: 'Exam and all associated units, tests, daily challenges, and results deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error deleting exam', error: error.message });
+    console.error('Server error deleting exam', error);
+    res.status(500).json({ message: 'Server error deleting exam' });
   }
 });
 
@@ -234,7 +238,8 @@ router.get('/tests', isAdmin, async (req, res) => {
     const tests = await Test.find(query).sort({ name: 1 }).populate('examId', 'name');
     res.json(tests);
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving tests', error: error.message });
+    console.error('Server error retrieving tests', error);
+    res.status(500).json({ message: 'Server error retrieving tests' });
   }
 });
 
@@ -267,7 +272,8 @@ router.post('/tests', isAdmin, async (req, res) => {
     await test.save();
     res.status(201).json(test);
   } catch (error) {
-    res.status(500).json({ message: 'Server error creating test', error: error.message });
+    console.error('Server error creating test', error);
+    res.status(500).json({ message: 'Server error creating test' });
   }
 });
 
@@ -349,7 +355,8 @@ router.put('/tests/:id', isAdmin, async (req, res) => {
 
     res.json(test);
   } catch (error) {
-    res.status(500).json({ message: 'Server error updating test', error: error.message });
+    console.error('Server error updating test', error);
+    res.status(500).json({ message: 'Server error updating test' });
   }
 });
 
@@ -367,7 +374,8 @@ router.delete('/tests/:id', isAdmin, async (req, res) => {
 
     res.json({ message: 'Test and all associated exam questions and student attempts deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error deleting test', error: error.message });
+    console.error('Server error deleting test', error);
+    res.status(500).json({ message: 'Server error deleting test' });
   }
 });
 
@@ -403,8 +411,7 @@ router.post('/exam', isAdmin, async (req, res) => {
   } catch (error) {
     console.error("🔥 EXAM QUESTION ERROR:", error);
     res.status(500).json({
-      message: 'Server error saving exam question',
-      error: error.message
+      message: 'Server error saving exam question'
     });
   }
 });
@@ -423,7 +430,8 @@ router.get('/exam', isAdmin, async (req, res) => {
     ]);
     res.json(sortQuestionsByPattern(questions, test?.pattern));
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving exam questions', error: error.message });
+    console.error('Server error retrieving exam questions', error);
+    res.status(500).json({ message: 'Server error retrieving exam questions' });
   }
 });
 
@@ -439,7 +447,8 @@ router.get('/exam/count', isAdmin, async (req, res) => {
     const count = await ExamQuestion.countDocuments(query);
     res.json({ count });
   } catch (error) {
-    res.status(500).json({ message: 'Server error getting question count', error: error.message });
+    console.error('Server error getting question count', error);
+    res.status(500).json({ message: 'Server error getting question count' });
   }
 });
 
@@ -455,7 +464,8 @@ router.get('/exam/section-counts', isAdmin, async (req, res) => {
     ]);
     res.json(rows.map((row) => ({ part: row._id.part || '', section: row._id.section || '', count: row.count })));
   } catch (error) {
-    res.status(500).json({ message: 'Server error getting section counts', error: error.message });
+    console.error('Server error getting section counts', error);
+    res.status(500).json({ message: 'Server error getting section counts' });
   }
 });
 
@@ -479,7 +489,8 @@ router.put('/exam/:id', isAdmin, async (req, res) => {
     if (error.name === 'ValidationError' || error.name === 'CastError') {
       return res.status(400).json({ message: error.message });
     }
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -494,7 +505,8 @@ router.delete('/exam/delete/bulk', isAdmin, async (req, res) => {
     const result = await ExamQuestion.deleteMany(query);
     res.json({ message: `Successfully deleted ${result.deletedCount} questions`, deletedCount: result.deletedCount });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -506,7 +518,8 @@ router.delete('/exam/:id', isAdmin, async (req, res) => {
     }
     res.json({ message: 'Exam question deleted' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -517,7 +530,8 @@ router.get('/daily', isAdmin, async (req, res) => {
     const questions = await DailyQuestion.find(query).sort({ date: -1, createdAt: -1 });
     res.json(questions);
   } catch (error) {
-    res.status(500).json({ message: 'Server error retrieving daily questions', error: error.message });
+    console.error('Server error retrieving daily questions', error);
+    res.status(500).json({ message: 'Server error retrieving daily questions' });
   }
 });
 
@@ -540,8 +554,7 @@ router.post('/daily', isAdmin, async (req, res) => {
   } catch (error) {
     console.error("🔥 DAILY QUESTION ERROR:", error);
     res.status(500).json({
-      message: 'Server error saving daily question',
-      error: error.message
+      message: 'Server error saving daily question'
     });
   }
 });
@@ -555,7 +568,8 @@ router.get('/daily/count', isAdmin, async (req, res) => {
     const count = await DailyQuestion.countDocuments({ date });
     res.json({ count });
   } catch (error) {
-    res.status(500).json({ message: 'Server error getting daily question count', error: error.message });
+    console.error('Server error getting daily question count', error);
+    res.status(500).json({ message: 'Server error getting daily question count' });
   }
 });
 
@@ -576,7 +590,8 @@ router.put('/daily/:id', isAdmin, async (req, res) => {
     }
     res.json(dailyQuestion);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -589,7 +604,8 @@ router.delete('/daily/delete/bulk', isAdmin, async (req, res) => {
     const result = await DailyQuestion.deleteMany({ date });
     res.json({ message: `Successfully deleted ${result.deletedCount} questions`, deletedCount: result.deletedCount });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -601,7 +617,8 @@ router.delete('/daily/:id', isAdmin, async (req, res) => {
     }
     res.json({ message: 'Daily question deleted' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -618,7 +635,8 @@ router.post('/upload', isAdmin, async (req, res) => {
 
     res.json({ imageUrl: image });
   } catch (error) {
-    res.status(500).json({ message: 'Upload error', error: error.message });
+    console.error('Upload error', error);
+    res.status(500).json({ message: 'Upload error' });
   }
 });
 
@@ -639,7 +657,8 @@ router.put('/:id', isAdmin, async (req, res) => {
     }
     res.json(question);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 router.delete('/delete/bulk', isAdmin, async (req, res) => {
@@ -665,7 +684,8 @@ router.delete('/delete/bulk', isAdmin, async (req, res) => {
     const result = await Question.deleteMany(query);
     res.json({ message: `Successfully deleted ${result.deletedCount} questions`, deletedCount: result.deletedCount });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -677,7 +697,8 @@ router.delete('/:id', isAdmin, async (req, res) => {
     }
     res.json({ message: 'Question deleted' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -692,7 +713,8 @@ router.get('/stats/count', isAdmin, async (req, res) => {
     const count = await Question.countDocuments(query);
     res.json({ count, goal: 25 });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -701,7 +723,8 @@ router.get('/by-subtopic/:subtopicId', isAdmin, async (req, res) => {
     const questions = await Question.find({ subtopicId: req.params.subtopicId });
     res.json(questions);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -751,7 +774,8 @@ router.get('/curriculum', async (req, res) => {
 
     res.json(hierarchy);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -767,7 +791,8 @@ router.get('/:id', isAdmin, async (req, res) => {
     }
     res.json(question);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -788,7 +813,8 @@ router.post('/units', isAdmin, async (req, res) => {
     await unit.save();
     res.status(201).json(unit);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -807,7 +833,8 @@ router.put('/units/:id', isAdmin, async (req, res) => {
     }
     res.json(unit);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -841,7 +868,8 @@ router.delete('/units/:id', isAdmin, async (req, res) => {
 
     res.json({ message: 'Unit and all associated topics, subtopics, and questions deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -855,7 +883,8 @@ router.post('/topics', isAdmin, async (req, res) => {
     await topic.save();
     res.status(201).json(topic);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -872,7 +901,8 @@ router.put('/topics/:id', isAdmin, async (req, res) => {
     }
     res.json(topic);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -900,7 +930,8 @@ router.delete('/topics/:id', isAdmin, async (req, res) => {
 
     res.json({ message: 'Topic and all associated subtopics and questions deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -914,7 +945,8 @@ router.post('/subtopics', isAdmin, async (req, res) => {
     await subtopic.save();
     res.status(201).json(subtopic);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -931,7 +963,8 @@ router.put('/subtopics/:id', isAdmin, async (req, res) => {
     }
     res.json(subtopic);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -949,7 +982,8 @@ router.delete('/subtopics/:id', isAdmin, async (req, res) => {
 
     res.json({ message: 'Subtopic and all associated questions deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -1035,7 +1069,8 @@ router.post('/curriculum/seed', isAdmin, async (req, res) => {
 
     res.json({ message: 'Curriculum seeded successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Server error', error);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 

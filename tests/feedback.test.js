@@ -7,6 +7,7 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
 const Feedback = require('../models/Feedback');
+const User = require('../models/User');
 const feedbackRouter = require('../routes/feedback');
 
 // ---- a tiny in-memory stand-in for the Feedback collection, so the route is tested without a database ----
@@ -20,6 +21,16 @@ function matches(doc, filter) {
   if (filter.$or) return filter.$or.some((clause) => Object.entries(clause).every(([field, pattern]) => pattern.test(doc[field] || '')));
   return true;
 }
+
+// The token check re-reads the account, so stand in for the Users collection too.
+const accounts = {
+  'admin@example.com': { email: 'admin@example.com', role: 'Admin', status: 'active' },
+  'student@example.com': { email: 'student@example.com', role: 'student', status: 'active' },
+  'blocked-admin@example.com': { email: 'blocked-admin@example.com', role: 'Admin', status: 'blocked' },
+};
+User.findOne = (filter) => ({
+  select: () => ({ lean: async () => accounts[filter.email] || null }),
+});
 
 Feedback.countDocuments = async (filter = {}) => store.filter((doc) => matches(doc, filter)).length;
 Feedback.aggregate = async () => {
@@ -85,6 +96,9 @@ let base;
 const adminToken = jwt.sign({ email: 'admin@example.com', role: 'Admin' }, process.env.JWT_SECRET);
 const studentToken = jwt.sign({ email: 'student@example.com', role: 'student' }, process.env.JWT_SECRET);
 
+const blockedToken = jwt.sign({ email: 'blocked-admin@example.com', role: 'admin' }, process.env.JWT_SECRET);
+const deletedToken = jwt.sign({ email: 'gone@example.com', role: 'admin' }, process.env.JWT_SECRET);
+
 const call = async (path, { method = 'GET', token = adminToken, body } = {}) => {
   const response = await fetch(`${base}/api/feedback${path}`, {
     method,
@@ -115,6 +129,13 @@ test('only admins can open the inbox', async () => {
   assert.equal((await call('', { token: 'garbage' })).status, 401);
   assert.equal((await call('', { token: studentToken })).status, 403);
   assert.equal((await call('')).status, 200);
+});
+
+test('a blocked or deleted account loses access even with a valid token', async () => {
+  const blocked = await call('', { token: blockedToken });
+  assert.equal(blocked.status, 401);
+  const deleted = await call('', { token: deletedToken });
+  assert.equal(deleted.status, 401);
 });
 
 test('the list is newest first, paged, and carries the stat-card numbers', async () => {

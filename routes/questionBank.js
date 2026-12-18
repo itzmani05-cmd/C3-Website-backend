@@ -65,7 +65,8 @@ const oid = (id) => new mongoose.Types.ObjectId(id);
 
 const respondError = (res, error) => {
   const isValidation = error.name === 'ValidationError';
-  res.status(isValidation ? 400 : 500).json({ message: isValidation ? error.message : 'Server error', error: error.message });
+  if (!isValidation) console.error(error);
+  res.status(isValidation ? 400 : 500).json({ message: isValidation ? error.message : 'Server error' });
 };
 
 const currentUser = (req) => (req.user && req.user.email) || 'unknown';
