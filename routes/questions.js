@@ -245,7 +245,10 @@ router.get('/tests', isAdmin, async (req, res) => {
 
 router.post('/tests', isAdmin, async (req, res) => {
   try {
-    const { name, publishToStudent, examId, pattern, durationMinutes } = req.body;
+    const { name, publishToStudent, examId, pattern, durationMinutes, availableUntil } = req.body;
+    if (availableUntil && Number.isNaN(Date.parse(availableUntil))) {
+      return res.status(400).json({ message: 'Closing time is not a valid date' });
+    }
     if (!name || !name.trim()) {
       return res.status(400).json({ message: 'Test name is required' });
     }
@@ -267,7 +270,8 @@ router.post('/tests', isAdmin, async (req, res) => {
       publishToStudent: !!publishToStudent,
       examId,
       pattern: Array.isArray(pattern) && pattern.length > 0 ? pattern : undefined,
-      durationMinutes: durationMinutes || undefined
+      durationMinutes: durationMinutes || undefined,
+      availableUntil: availableUntil || undefined
     });
     await test.save();
     res.status(201).json(test);
@@ -313,7 +317,10 @@ const cascadeRenamePatternSections = async (test, oldPattern, newPattern) => {
 
 router.put('/tests/:id', isAdmin, async (req, res) => {
   try {
-    const { name, publishToStudent, examId, pattern, durationMinutes } = req.body;
+    const { name, publishToStudent, examId, pattern, durationMinutes, availableUntil } = req.body;
+    if (availableUntil && Number.isNaN(Date.parse(availableUntil))) {
+      return res.status(400).json({ message: 'Closing time is not a valid date' });
+    }
     const existingTest = await Test.findById(req.params.id).select('name pattern');
     if (!existingTest) {
       return res.status(404).json({ message: 'Test not found' });
@@ -340,9 +347,22 @@ router.put('/tests/:id', isAdmin, async (req, res) => {
       update.pattern = pattern;
     }
 
+    const unset = {};
+    if (clearsPattern) unset.pattern = 1;
+    if (availableUntil !== undefined) {
+      if (availableUntil) {
+        update.availableUntil = new Date(availableUntil);
+        // Reopening a test hides its results again until the next release.
+        if (update.availableUntil.getTime() > Date.now()) unset.resultsReleasedAt = 1;
+      } else {
+        unset.availableUntil = 1;
+        unset.resultsReleasedAt = 1;
+      }
+    }
+
     const test = await Test.findByIdAndUpdate(
       req.params.id,
-      clearsPattern ? { ...update, $unset: { pattern: 1 } } : update,
+      Object.keys(unset).length ? { ...update, $unset: unset } : update,
       { new: true, runValidators: true }
     ).populate('examId', 'name');
     if (!test) {

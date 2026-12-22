@@ -50,6 +50,13 @@ const testSchema = new mongoose.Schema(
       type: Number,
       default: 180,
       min: 1
+    },
+    // When set, no one can start or continue after this time, and results wait for the admin to release them.
+    availableUntil: {
+      type: Date
+    },
+    resultsReleasedAt: {
+      type: Date
     }
   },
   {

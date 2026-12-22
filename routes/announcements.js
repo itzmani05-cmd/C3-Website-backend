@@ -46,6 +46,7 @@ const serialize = (doc, examNames = {}) => ({
     type: doc.audience?.type || 'all',
     examId: doc.audience?.examId || null,
     examName: doc.audience?.examId ? examNames[String(doc.audience.examId)] || 'Deleted exam' : null,
+    testName: doc.audience?.testName || null,
   },
   status: doc.status,
   notifyStatus: doc.notifyStatus,
@@ -63,11 +64,26 @@ async function examNameMap(docs) {
 
 // Asks the app server to notify; records the outcome on the announcement.
 async function dispatch(announcement) {
-  const result = await callAppServer(`/api/internal/announcements/${announcement._id}/notify`);
+  // A separate path for listed students: an app server that predates it answers 404 instead of sending to everyone.
+  const action = announcement.audience?.type === 'students' ? 'notify-students' : 'notify';
+  const result = await callAppServer(`/api/internal/announcements/${announcement._id}/${action}`);
   const update = result.ok
     ? { notifyStatus: 'sent', stats: { targeted: result.data?.students || 0, created: result.data?.created || 0, duplicates: result.data?.duplicates || 0 } }
     : { notifyStatus: 'failed' };
   return Announcement.findByIdAndUpdate(announcement._id, { $set: update }, { new: true }).lean();
+}
+
+// Tells the students who took a test that its results are out. Returns the saved announcement.
+async function announceResults({ testId, testName, userIds, createdBy }) {
+  const created = await Announcement.create({
+    title: `Results released: ${testName}`.slice(0, TITLE_MAX),
+    message: `Results for "${testName}" are out. Open Test Results in the app, or log in to the website, to see your marks, answers and rank.`.slice(0, MESSAGE_MAX),
+    audience: { type: 'students', userIds, testId, testName },
+    createdBy,
+    status: 'published',
+    notifyStatus: 'pending',
+  });
+  return dispatch(created);
 }
 
 router.get('/', async (req, res) => {
@@ -159,3 +175,4 @@ router.delete('/:id', async (req, res) => {
 
 module.exports = router;
 module.exports.validateInput = validateInput;
+module.exports.announceResults = announceResults;

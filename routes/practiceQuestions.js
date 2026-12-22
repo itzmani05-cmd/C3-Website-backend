@@ -103,6 +103,31 @@ const toNumber = (v) => {
   return v === undefined || v === '' || Number.isNaN(n) ? null : n;
 };
 
+const FORMAT_PATTERNS = {
+  match: /match\s+the\s+following/i,
+  assertion: /assertion\s*[–—-]\s*reason|assertion\s*\(A\)|reason\s*\(R\)/i,
+  statement: /\b(?:consider\s+the\s+following\s+statements?|statements?)\b|பின்வரும்\s+கூற்றுகள|கூற்றுகளைக்\s+கவனியுங்கள்/i,
+};
+const FORMAT_LABELS = { match: 'Match the Following', assertion: 'Assertion-Reason', statement: 'Statement type (True/False)' };
+const QUESTION_FORMATS = {
+  match: () => ({ $or: [{ type: FORMAT_LABELS.match }, { question: FORMAT_PATTERNS.match }] }),
+  assertion: () => ({ $or: [{ type: FORMAT_LABELS.assertion }, { question: FORMAT_PATTERNS.assertion }] }),
+  statement: () => ({
+    $and: [
+      { $or: [{ type: FORMAT_LABELS.statement }, { question: FORMAT_PATTERNS.statement }] },
+      { question: { $not: FORMAT_PATTERNS.match } },
+      { question: { $not: FORMAT_PATTERNS.assertion } },
+    ],
+  }),
+  other: () => ({
+    $and: [
+      { question: { $not: FORMAT_PATTERNS.match } },
+      { question: { $not: FORMAT_PATTERNS.assertion } },
+      { question: { $not: FORMAT_PATTERNS.statement } },
+    ],
+  }),
+};
+
 /**
  * Builds a Mongo match from a scope (topicId | unitId | examId) plus optional filters:
  *   q, yearFrom, yearTo, answerType (csv), marks (csv), hasImage=1, missingExplanation=1,
@@ -135,6 +160,16 @@ const buildMatch = (query) => {
   if (query.answerType) {
     const types = String(query.answerType).split(',').filter((t) => ['single', 'multiple', 'numerical'].includes(t));
     if (types.length) match.answerType = { $in: types };
+  }
+
+  // Question format (match the following, assertion-reason, statements). Uses the stored type and also the wording,
+  // because older imports were all saved with the default type.
+  if (query.questionType) {
+    const wanted = String(query.questionType).split(',').filter((t) => QUESTION_FORMATS[t]);
+    if (wanted.length) {
+      const clauses = wanted.map((t) => QUESTION_FORMATS[t]());
+      and.push(clauses.length === 1 ? clauses[0] : { $or: clauses });
+    }
   }
 
   if (query.marks) {
