@@ -20,13 +20,7 @@ const dailyChallengeSchema = new mongoose.Schema({
   },
   questionIds: {
     type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }],
-    default: [],
-    validate: {
-      validator: function (arr) {
-        return arr.length <= 5;
-      },
-      message: 'A Daily Challenge cannot have more than 5 questions'
-    }
+    default: []
   },
   questionCount: {
     type: Number,

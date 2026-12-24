@@ -358,9 +358,6 @@ router.post('/', verifyToken, isAdmin, async (req, res) => {
     if (!startAt) {
       return res.status(400).json({ message: 'startAt is required' });
     }
-    if (questionIds && questionIds.length > 5) {
-      return res.status(400).json({ message: 'A Daily Challenge cannot have more than 5 questions' });
-    }
 
     const challenge = new DailyChallenge({
       examId,
@@ -395,8 +392,8 @@ router.post('/:id/publish', verifyToken, isAdmin, async (req, res) => {
       return res.status(409).json({ message: 'This challenge has already been published' });
     }
 
-    if ((challenge.questionIds || []).length !== 5) {
-      return res.status(400).json({ message: 'Exactly 5 questions must be selected before publishing' });
+    if (!challenge.questionIds?.length) {
+      return res.status(400).json({ message: 'Select at least one question before publishing' });
     }
     const invalid = challenge.questionIds.find((q) => !isSingleChoiceReady(q));
     if (invalid) {
@@ -505,7 +502,9 @@ router.put('/:id', verifyToken, isAdmin, async (req, res) => {
     }
     if (description !== undefined) challenge.description = description;
     if (questionIds !== undefined) {
-      if (questionIds.length > 5) return res.status(400).json({ message: 'A Daily Challenge cannot have more than 5 questions' });
+      if (!questionIds.length && challenge.status !== 'draft') {
+        return res.status(400).json({ message: 'A published or scheduled challenge needs at least one question' });
+      }
       challenge.questionIds = questionIds;
     }
     if (maxAttempts !== undefined) challenge.maxAttempts = maxAttempts;
